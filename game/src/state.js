@@ -23,7 +23,8 @@ export function shuffleWith(rng, list) {
   return copy;
 }
 
-// A 24-card deck: every pool card once, minus two, so both duelists see variety.
+// A 24-card deck drawn from the 34-card pool, favouring one suit, so
+// every duel shows a different slice of the garden.
 export function buildDeck(rng, favourSuit) {
   const ids = CARD_POOL.map((card) => card.id);
   const favoured = ids.filter((id) => cardById(id).suit === favourSuit);
@@ -64,12 +65,16 @@ export function newDuel(options) {
     phase: 'player', // player | keeper | over
     winner: null,
     player: { life: 30, maxLife: 30, lanterns: 1, maxLanterns: 1, hand: [], deck: playerDeck, discard: [] },
-    keeperSide: { life: keeper.life, maxLife: keeper.life, lanterns: 1, maxLanterns: 1, hand: [], deck: keeperDeck, discard: [] },
+    keeperSide: { life: keeper.life + (opts.lifeBonus || 0), maxLife: keeper.life + (opts.lifeBonus || 0), lanterns: 1, maxLanterns: 1, hand: [], deck: keeperDeck, discard: [] },
     lanes: LANE_SUITS.map((suit, index) => ({ index, suit, player: null, keeper: null })),
     selectedHandIndex: -1,
     focusedLane: 0,
     suitsPlayedThisTurn: [],
     resonanceFired: false,
+    combo: 0,
+    mode: opts.mode || 'duel',
+    depth: opts.depth || 0,
+    stats: { kills: 0, resonances: 0, bestCombo: 0, novas: 0, cardsPlayed: 0 },
     surge: 0,
     score: 0,
     crowns: opts.crowns || 0,
@@ -115,6 +120,7 @@ export function checkWinner(state) {
 
 // Start-of-turn upkeep for one side: lanterns grow (cap 8), refill, draw, thaw.
 export function beginTurn(state, who) {
+  if (who === 'player') state.combo = 0;
   const side = sideOf(state, who);
   side.maxLanterns = Math.min(8, side.maxLanterns + (state.turn > 1 || who === 'keeper' ? 1 : 0));
   side.lanterns = side.maxLanterns;

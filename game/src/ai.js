@@ -39,6 +39,11 @@ function cardValue(state, card) {
   if (card.ability === 'spark') value += 5;
   if (card.ability === 'freeze') value += 4;
   if (card.ability === 'draw') value += 3;
+  if (card.ability === 'vengeance' || card.ability === 'spores') value += 3;
+  if (card.ability === 'drift' || card.ability === 'snare') value += 4;
+  if (card.ability === 'scorch') value += state.lanes.filter((lane) => lane.player).length * 3;
+  if (card.ability === 'ward') value += 3;
+  if (card.ability === 'constellation') value += 6;
   return value;
 }
 

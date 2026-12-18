@@ -5,7 +5,7 @@ import { CARD_POOL, KEEPERS, cardById } from './cards.js';
 import { playCard, resolveAttacks, unleashNova } from './combat.js';
 import { describeIntent, keeperTakeTurn } from './ai.js';
 import { beginTurn, loadProgress, logEvent, newDuel, saveProgress } from './state.js';
-import { collectionScreenHtml, endScreenHtml, helpScreenHtml, renderTable, titleScreenHtml } from './render.js';
+import { collectionScreenHtml, draftScreenHtml, endScreenHtml, helpScreenHtml, renderTable, titleScreenHtml } from './render.js';
 import { burst, confettiRain, floatText, shakeStage, stagePoint } from './effects.js';
 import { isMuted, sounds, toggleMute } from './audio.js';
 
@@ -41,14 +41,60 @@ function dailySeed() {
   return now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
 }
 
-function startDuel(keeperIndex, seed) {
-  state = newDuel({ keeperIndex, seed: seed || (Date.now() % 100000000), crowns: progress.crowns, streak: progress.streak });
+function startDuel(keeperIndex, seed, extra) {
+  state = newDuel(Object.assign(
+    { keeperIndex, seed: seed || (Date.now() % 100000000), crowns: progress.crowns, streak: progress.streak },
+    extra || {},
+  ));
   state.intent = describeIntent(state);
   busy = false;
   hideOverlay();
   refresh();
   sounds.flip();
   toast(`Duel vs ${state.keeper.name}. Your move, Gardener.`);
+}
+
+// Endless Garden: Keepers cycle back with +4 life per depth cleared.
+function startEndless(depth) {
+  const keeperIndex = (Math.min(progress.campaign, 7) + depth) % KEEPERS.length;
+  startDuel(keeperIndex, undefined, { mode: 'endless', depth, lifeBonus: depth * 4 });
+  toast(`Endless Garden depth ${depth + 1}: ${state.keeper.name} returns with ${state.keeperSide.maxLife} life.`);
+}
+
+// Puzzle Duel: a set board, a short clock. Win in 3 turns or the
+// lanterns dim — every card in hand is there for a reason.
+function startPuzzle() {
+  startDuel(3, 909090, { mode: 'puzzle' });
+  const place = (laneIndex, who, cardId, health) => {
+    const card = cardById(cardId);
+    const creature = { serial: 500 + laneIndex * 10 + (who === 'player' ? 1 : 2), cardId, owner: who, attack: card.attack, health, maxHealth: card.health, shieldUp: card.ability === 'shield', frozen: false, justPlayed: false };
+    if (who === 'player') state.lanes[laneIndex].player = creature;
+    else state.lanes[laneIndex].keeper = creature;
+  };
+  place(0, 'player', 'ember-fox', 2);
+  place(0, 'keeper', 'thorn-maw', 4);
+  place(1, 'keeper', 'mist-heron', 3);
+  place(2, 'player', 'sporecap', 3);
+  state.player.hand = ['root-snare', 'cinder-phoenix', 'ember-sigil', 'astral-squire', 'flare-lance'];
+  state.player.life = 12;
+  state.keeperSide.life = 14;
+  state.player.lanterns = 5;
+  state.player.maxLanterns = 5;
+  state.surge = 6;
+  logEvent(state, 'Puzzle: Keeper Wren at 14 life. Win in 3 turns.');
+  refresh();
+  toast('Puzzle Duel: win in 3 turns. Snare, scorch, resonate!');
+}
+
+// Draft Pick: offer three epic-or-better cards, chosen one joins the hand.
+function showDraft() {
+  const pool = CARD_POOL.filter((card) => card.rarity === 'epic' || card.rarity === 'legendary');
+  const picks = [];
+  while (picks.length < 3) {
+    const card = pool[Math.floor(Math.random() * pool.length)];
+    if (!picks.includes(card.id)) picks.push(card.id);
+  }
+  showOverlay(draftScreenHtml(picks));
 }
 
 function showTitle() {
@@ -175,6 +221,15 @@ function endPlayerTurn() {
     playEffects(keeperEffects);
     if (finishDuelIfOver()) { busy = false; return; }
     state.turn += 1;
+    if (state.mode === 'puzzle' && state.turn > 3 && !state.winner) {
+      state.winner = 'keeper';
+      state.phase = 'over';
+      logEvent(state, 'Three turns spent — the puzzle lanterns dim.');
+      busy = false;
+      refresh();
+      finishDuelIfOver();
+      return;
+    }
     state.phase = 'player';
     beginTurn(state, 'player');
     logEvent(state, `Turn ${state.turn} — your lanterns refill to ${state.player.maxLanterns}.`);
@@ -203,8 +258,12 @@ function selectHandCard(index) {
 function handleAction(action) {
   if (action === 'duel') startDuel(Math.min(progress.campaign, 7));
   else if (action === 'campaign') startDuel(Math.min(progress.campaign, 7));
+  else if (action === 'next-keeper' && state && state.mode === 'endless') startEndless(state.depth + 1);
   else if (action === 'next-keeper') startDuel(Math.min(progress.campaign, 7));
-  else if (action === 'daily') startDuel(Math.min(progress.campaign, 7), dailySeed());
+  else if (action === 'daily') startDuel(Math.min(progress.campaign, 7), dailySeed(), { mode: 'daily' });
+  else if (action === 'endless') startEndless(0);
+  else if (action === 'puzzle') startPuzzle();
+  else if (action === 'draft') showDraft();
   else if (action === 'collection') { overlayReturn = state && state.phase !== 'over' && !overlay.classList.contains('visible') ? 'duel' : overlayReturn; showOverlay(collectionScreenHtml(progress)); }
   else if (action === 'help') { overlayReturn = state && !overlay.classList.contains('visible') ? 'duel' : overlayReturn; showOverlay(helpScreenHtml()); }
   else if (action === 'title') showTitle();
@@ -215,6 +274,15 @@ function handleAction(action) {
 }
 
 document.addEventListener('click', (event) => {
+  const draftPick = event.target.closest('[data-draft]');
+  if (draftPick) {
+    startDuel(Math.min(progress.campaign, 7), undefined, { mode: 'draft' });
+    state.player.hand[0] = draftPick.dataset.draft;
+    logEvent(state, `Drafted ${cardById(draftPick.dataset.draft).name} into your opening hand.`);
+    refresh();
+    toast(`${cardById(draftPick.dataset.draft).name} drafted. Your move, Gardener.`);
+    return;
+  }
   const actionButton = event.target.closest('[data-action]');
   if (actionButton) { handleAction(actionButton.dataset.action); return; }
   if (overlay.classList.contains('visible')) return;
@@ -269,7 +337,7 @@ fitStage();
 
 // Deterministic screenshot states: rich, settled boards with no timers pending.
 function shotState(kind) {
-  progress = { crowns: 12, streak: 3, bestStreak: 5, unlocked: 20, campaign: 3, wins: 9 };
+  progress = { crowns: 12, streak: 3, bestStreak: 5, unlocked: 26, campaign: 3, wins: 9 };
   if (kind === 'title') {
     state = newDuel({ keeperIndex: 3, seed: 777 });
     state.intent = describeIntent(state);
@@ -290,9 +358,9 @@ function shotState(kind) {
   place(0, 'keeper', 'ash-knight', 3);
   place(1, 'player', 'tide-turtle', 8, { maxHealth: 8 });
   place(1, 'keeper', 'mist-heron', 3);
-  place(2, 'player', 'briar-wolf', 3);
-  place(2, 'keeper', 'petal-dancer', 2, { frozen: true });
-  state.player.hand = ['pyre-stag', 'flare-lance', 'nova-owl', 'wish-lantern', 'overgrow', 'starling', 'frost-bloom'];
+  place(2, 'player', 'sporecap', 3);
+  place(2, 'keeper', 'cinder-phoenix', 2, { frozen: true });
+  state.player.hand = ['pyre-stag', 'root-snare', 'nova-owl', 'constellation', 'overgrow', 'astral-squire', 'frost-bloom'];
   state.keeperSide.hand = ['seed-storm', 'elder-oak', 'comet-cat', 'moonwell', 'cinder-imp', 'thorn-maw'];
   state.player.deck = state.player.deck.slice(0, 11);
   state.keeperSide.deck = state.keeperSide.deck.slice(0, 12);
@@ -307,13 +375,15 @@ function shotState(kind) {
   state.keeperSide.lanterns = 5;
   state.keeperSide.maxLanterns = 6;
   state.surge = 8;
-  state.score = 640;
-  state.suitsPlayedThisTurn = ['ember'];
+  state.score = 720;
+  state.suitsPlayedThisTurn = ['ember', 'ember'];
+  state.resonanceFired = true;
+  state.combo = 2;
+  state.stats = { kills: 2, resonances: 1, bestCombo: 2, novas: 0, cardsPlayed: 9 };
   state.selectedHandIndex = 0;
   state.focusedLane = 0;
-  logEvent(state, 'Ash Knight shield absorbs Ember Fox!');
-  logEvent(state, 'Briar Wolf takes the Thorn Altar.');
-  logEvent(state, 'Petal Dancer frozen. Resonance near…');
+  logEvent(state, 'Ember Resonance lit! Surge +3.');
+  logEvent(state, 'Cinder Phoenix frozen. Combo Chain ×2…');
   state.intent = describeIntent(state);
   if (kind === 'cover') {
     refresh();

@@ -45,6 +45,41 @@ export const CARD_POOL = [
   { id: 'eclipse-dragon', name: 'Eclipse Dragon', suit: 'star', cost: 6, kind: 'creature', attack: 8, health: 7, rarity: 'legendary', ability: 'shield', text: 'Shield. It ate a small moon once.', art: 'dragon' },
   { id: 'starfall', name: 'Starfall', suit: 'star', cost: 3, kind: 'spell', attack: 0, health: 0, rarity: 'rare', ability: 'spark', text: 'Deal 4 damage to a lane creature, or 3 to the Keeper.', art: 'meteor' },
   { id: 'wish-lantern', name: 'Wish Lantern', suit: 'star', cost: 2, kind: 'spell', attack: 0, health: 0, rarity: 'common', ability: 'draw', text: 'Draw 2 cards. Make a wish first.', art: 'lantern' },
+
+  // The Ninth Garden expansion: eight cards, four new keywords.
+  // vengeance (death deals 2 across the lane), drift (freeze on play),
+  // spores (death heals your hero), attune (surge on play), plus spells
+  // that ward, snare, scorch every lane, or read the constellation.
+  { id: 'cinder-phoenix', name: 'Cinder Phoenix', suit: 'ember', cost: 4, kind: 'creature', attack: 4, health: 3, rarity: 'epic', ability: 'vengeance', text: 'Vengeance: death deals 2 across.', art: 'phoenix' },
+  { id: 'ember-sigil', name: 'Ember Sigil', suit: 'ember', cost: 2, kind: 'spell', attack: 0, health: 0, rarity: 'rare', ability: 'scorch', text: 'Deal 1 to every Keeper creature. Surge +2.', art: 'flame-burst' },
+  { id: 'moon-jelly', name: 'Moon Jelly', suit: 'tide', cost: 2, kind: 'creature', attack: 2, health: 4, rarity: 'rare', ability: 'drift', text: 'Drift. On play, freeze the creature opposite.', art: 'jelly' },
+  { id: 'tidal-ward', name: 'Tidal Ward', suit: 'tide', cost: 2, kind: 'spell', attack: 0, health: 0, rarity: 'common', ability: 'ward', text: 'Your creature in a lane gains Shield and heals 3.', art: 'well' },
+  { id: 'sporecap', name: 'Sporecap', suit: 'thorn', cost: 2, kind: 'creature', attack: 2, health: 3, rarity: 'common', ability: 'spores', text: 'Spores. On death, heal your hero 3.', art: 'mushroom' },
+  { id: 'root-snare', name: 'Root Snare', suit: 'thorn', cost: 2, kind: 'spell', attack: 0, health: 0, rarity: 'rare', ability: 'snare', text: 'Freeze a Keeper creature and deal 1 to it.', art: 'vines' },
+  { id: 'astral-squire', name: 'Astral Squire', suit: 'star', cost: 2, kind: 'creature', attack: 3, health: 2, rarity: 'rare', ability: 'attune', text: 'Attune. On play, surge +2.', art: 'squire' },
+  { id: 'constellation', name: 'Star Chart', suit: 'star', cost: 4, kind: 'spell', attack: 0, health: 0, rarity: 'epic', ability: 'constellation', text: 'Draw 2, heal 2, surge +3. Read the sky.', art: 'meteor' },
+];
+
+// Garden Quests: three side goals tracked live on the table beside the
+// Surge meter. Finishing one pays score and surge, so a losing board
+// still rewards clever lines of play.
+export const GARDEN_QUESTS = [
+  { id: 'resonate', label: 'Light a Resonance', goal: 1, stat: 'resonances' },
+  { id: 'slay', label: 'Destroy 3 creatures', goal: 3, stat: 'kills' },
+  { id: 'combo', label: 'Play 3 cards in a turn', goal: 3, stat: 'bestCombo' },
+  { id: 'nova', label: 'Unleash the Nova', goal: 1, stat: 'novas' },
+];
+
+// The seven ways into the garden, named once so the title screen, the
+// help page and the README all describe the same game.
+export const GAME_MODES = [
+  { id: 'duel', name: 'Duel', blurb: 'Quick duel against the next Keeper' },
+  { id: 'campaign', name: 'Campaign', blurb: 'Climb the ladder of 8 Keepers' },
+  { id: 'daily', name: 'Daily Seed', blurb: 'Same garden for everyone today' },
+  { id: 'endless', name: 'Endless Garden', blurb: 'Keepers return stronger every win' },
+  { id: 'puzzle', name: 'Puzzle Duel', blurb: 'A set board: win in 3 turns' },
+  { id: 'draft', name: 'Draft Pick', blurb: 'Choose 1 of 3 epics, then duel' },
+  { id: 'collection', name: 'Collection', blurb: 'The 34-card album' },
 ];
 
 export const cardById = (id) => CARD_POOL.find((card) => card.id === id);

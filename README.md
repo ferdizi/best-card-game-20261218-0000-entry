@@ -20,10 +20,10 @@ they fight the creature opposite them, or strike the hero directly when
 the lane is open. Newly played creatures wait one turn before attacking.
 
 Four suits, told apart by colour **and** shape: Ember (red flame), Tide
-(blue drop), Thorn (green leaf), Star (gold diamond). The pool holds 26
-cards — creatures with Shield, Pierce, Guard, Bloom, Spark, Draw and Surge
-abilities, plus spells that burn, freeze, heal, buff, sweep the board or
-draw fresh cards.
+(blue drop), Thorn (green leaf), Star (gold diamond). The pool holds 34
+cards — creatures with Shield, Pierce, Guard, Bloom, Spark, Draw, Surge,
+Vengeance, Spores, Drift and Attune abilities, plus spells that burn,
+freeze, snare, ward, heal, buff, sweep the board or draw fresh cards.
 
 Depth systems on the table:
 
@@ -35,9 +35,14 @@ Depth systems on the table:
   Lantern Nova deals 3 damage to every Keeper creature.
 - **Keeper intent** — a banner names the Keeper's likely next play, so you
   can block that lane, freeze that threat, or race the open altar.
-- **Campaign ladder** of eight Keepers with rising life and aggression, a
-  **Daily Seed** duel, a **collection album** that fills as you win, crowns,
-  streaks and score, all persisted locally.
+- **Combo Chain** — a third card in one turn lights surge +2, so cheap
+  hands become a plan, and **Garden Quests** track four side goals live
+  on the right rail (resonate, destroy 3 creatures, combo ×3, Nova).
+- **Seven modes**: Duel, **Campaign ladder** of eight Keepers, **Daily
+  Seed**, **Endless Garden** (Keepers return with +4 life per depth),
+  **Puzzle Duel** (a set board, win in 3 turns), **Draft Pick** (choose
+  1 of 3 epics into your opening hand) and a **collection album** of all
+  34 cards that fills as you win. Crowns, streaks and score persist.
 
 ## Controls
 
@@ -58,7 +63,8 @@ http), for example `npx serve game`. Screenshot states are built in:
 ## Structure
 
 - `game/index.html` — the 1280×800 stage markup.
-- `game/src/cards.js` — the 26-card pool, four suits, eight Keepers.
+- `game/src/cards.js` — the 34-card pool, four suits, eight Keepers,
+  Garden Quests and the seven game modes.
 - `game/src/state.js` — game state, seeded RNG, decks, turn flow, progress.
 - `game/src/combat.js` — playing cards, resonance, surge, lane combat.
 - `game/src/ai.js` — the Keeper AI and its honest intent banner.

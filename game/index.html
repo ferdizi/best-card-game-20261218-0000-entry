@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Moonpetal Duel: a lane card duel against the eight Keepers of the Ninth Garden. Light lanterns, resonate suits, charge the Surge.">
+<meta name="description" content="Moonpetal Duel: a lane card duel against the eight Keepers of the Ninth Garden. 34 cards, Resonance, Combo Chains, Garden Quests, Endless, Puzzle and Draft modes.">
 <title>Moonpetal Duel — Lanterns of the Ninth Garden</title>
 <link rel="stylesheet" href="src/style.css">
 </head>
@@ -59,15 +59,17 @@
         <div class="panel-title">RESONANCE</div>
         <div id="resonance-text">Play 2 cards of one suit in a turn for a bonus.</div>
         <div id="resonance-pips"></div>
+        <div id="combo-line">COMBO ×0 — 3rd card: +2 surge</div>
       </div>
       <div class="panel-block" id="surge-block">
         <div class="panel-title">LANTERN SURGE <span id="surge-value">0/10</span></div>
         <div class="surge-track"><div id="surge-fill"></div></div>
         <button id="ultimate-button" disabled>✦ Ninth Lantern Nova</button>
-        <div class="panel-note">Combos light it. At 10, the Nova deals 3 to all Keeper creatures.</div>
+        <div class="panel-note">At 10, the Nova deals 3 to all foes.</div>
       </div>
-      <div class="panel-block" id="log-block">
-        <div class="panel-title">BATTLE LOG</div>
+      <div class="panel-block" id="quest-block">
+        <div class="panel-title">✦ GARDEN QUESTS</div>
+        <div id="quest-list"></div>
         <div id="battle-log"></div>
       </div>
     </aside>
