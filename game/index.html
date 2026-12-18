@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Moonpetal Duel: a lane card duel against the eight Keepers of the Ninth Garden. Light lanterns, resonate suits, charge the Surge.">
+<title>Moonpetal Duel — Lanterns of the Ninth Garden</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="stage">
+  <div id="garden-lanterns" aria-hidden="true"></div>
+
+  <header id="topbar">
+    <div id="brand">
+      <div id="brand-mark"></div>
+      <div>
+        <div id="brand-title">MOONPETAL DUEL</div>
+        <div id="brand-sub">Lanterns of the Ninth Garden</div>
+      </div>
+    </div>
+    <div id="intent-banner" title="What the Keeper plans to do next">
+      <span class="intent-label">KEEPER INTENT</span>
+      <span id="intent-text">The Keeper watches your lanterns…</span>
+    </div>
+    <div id="top-stats">
+      <div class="stat-chip"><span class="stat-label">TURN</span><span id="turn-value" class="stat-value">1</span></div>
+      <div class="stat-chip"><span class="stat-label">CROWNS</span><span id="crown-value" class="stat-value">0</span></div>
+      <div class="stat-chip"><span class="stat-label">STREAK</span><span id="streak-value" class="stat-value">0</span></div>
+      <button id="help-button" class="icon-button" title="How to play (H)">?</button>
+      <button id="mute-button" class="icon-button" title="Mute (M)">♪</button>
+    </div>
+  </header>
+
+  <section id="keeper-row">
+    <div class="duelist keeper-duelist">
+      <div id="keeper-portrait" class="portrait"></div>
+      <div class="duelist-meta">
+        <div id="keeper-name" class="duelist-name">Keeper Sable</div>
+        <div class="life-line"><span class="life-label">LIFE</span><span id="keeper-life" class="life-value keeper-life">30</span><span class="life-max" id="keeper-life-max">/ 30</span></div>
+        <div class="life-bar"><div id="keeper-life-fill" class="life-fill keeper-fill"></div></div>
+        <div id="keeper-blurb" class="duelist-blurb">Gentle, watchful, fond of turtles.</div>
+      </div>
+    </div>
+    <div id="keeper-hand-wrap">
+      <div class="row-label">KEEPER'S HAND <span id="keeper-hand-count"></span></div>
+      <div id="keeper-hand"></div>
+    </div>
+    <div class="pile-group">
+      <div class="pile" id="keeper-deck-pile"><div class="pile-count" id="keeper-deck-count">18</div><div class="pile-label">KEEPER DECK</div></div>
+      <div class="pile discard-pile"><div class="pile-count" id="keeper-discard-count">0</div><div class="pile-label">DISCARD</div></div>
+    </div>
+  </section>
+
+  <main id="arena">
+    <div id="lanes"></div>
+    <aside id="side-panel">
+      <div class="panel-block" id="resonance-block">
+        <div class="panel-title">RESONANCE</div>
+        <div id="resonance-text">Play 2 cards of one suit in a turn for a bonus.</div>
+        <div id="resonance-pips"></div>
+      </div>
+      <div class="panel-block" id="surge-block">
+        <div class="panel-title">LANTERN SURGE <span id="surge-value">0/10</span></div>
+        <div class="surge-track"><div id="surge-fill"></div></div>
+        <button id="ultimate-button" disabled>✦ Ninth Lantern Nova</button>
+        <div class="panel-note">Combos light it. At 10, the Nova deals 3 to all Keeper creatures.</div>
+      </div>
+      <div class="panel-block" id="log-block">
+        <div class="panel-title">BATTLE LOG</div>
+        <div id="battle-log"></div>
+      </div>
+    </aside>
+  </main>
+
+  <section id="player-row">
+    <div class="duelist player-duelist">
+      <div id="player-portrait" class="portrait"></div>
+      <div class="duelist-meta">
+        <div class="duelist-name">You, the Gardener</div>
+        <div class="life-line"><span class="life-label">LIFE</span><span id="player-life" class="life-value player-life">30</span><span class="life-max" id="player-life-max">/ 30</span></div>
+        <div class="life-bar"><div id="player-life-fill" class="life-fill player-fill"></div></div>
+        <div id="lantern-box">
+          <div class="lantern-label">LANTERNS <span id="lantern-value">1/1</span></div>
+          <div id="lantern-pips"></div>
+        </div>
+        <div id="player-meta" class="duelist-blurb">♛ 0 crowns · streak 0 · album 14/26</div>
+      </div>
+    </div>
+    <div id="player-hand-wrap">
+      <div class="row-label">YOUR HAND <span id="hand-hint">— click a card, then a glowing lane (keys 1–7, E ends turn)</span></div>
+      <div id="player-hand"></div>
+    </div>
+    <div id="player-actions">
+      <div class="pile-group vertical">
+        <div class="pile" id="player-deck-pile"><div class="pile-count" id="player-deck-count">18</div><div class="pile-label">YOUR DECK</div></div>
+        <div class="pile discard-pile"><div class="pile-count" id="player-discard-count">0</div><div class="pile-label">DISCARD</div></div>
+      </div>
+      <button id="end-turn-button">END TURN ▸</button>
+      <div id="score-line">SCORE <span id="score-value">0</span></div>
+    </div>
+  </section>
+
+  <footer id="hint-bar">Click card → click lane or target · 1–7 select · ← → choose lane · Enter play · E end turn · H help · M mute · Esc cancel</footer>
+
+  <div id="screen-overlay"></div>
+  <div id="effects-layer" aria-hidden="true"></div>
+  <div id="toast" role="status"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
