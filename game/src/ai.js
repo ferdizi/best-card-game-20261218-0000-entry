@@ -44,6 +44,10 @@ function cardValue(state, card) {
   if (card.ability === 'scorch') value += state.lanes.filter((lane) => lane.player).length * 3;
   if (card.ability === 'ward') value += 3;
   if (card.ability === 'constellation') value += 6;
+  if (card.ability === 'lifesteal') value += card.attack * 0.8;
+  if (card.ability === 'thorns') value += 4;
+  if (card.ability === 'echo') value += 3;
+  if (card.ability === 'drain') value += state.keeperSide.life < 18 ? 8 : 5;
   return value;
 }
 

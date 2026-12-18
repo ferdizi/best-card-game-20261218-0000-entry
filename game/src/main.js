@@ -1,11 +1,11 @@
 // Boot, input (mouse + keyboard), screen flow, effect playback and the
 // deterministic ?shot= states used for screenshots.
 
-import { CARD_POOL, KEEPERS, cardById } from './cards.js';
+import { CARD_POOL, KEEPERS, RELICS, cardById, relicById } from './cards.js';
 import { playCard, resolveAttacks, unleashNova } from './combat.js';
 import { describeIntent, keeperTakeTurn } from './ai.js';
-import { beginTurn, loadProgress, logEvent, newDuel, saveProgress } from './state.js';
-import { collectionScreenHtml, draftScreenHtml, endScreenHtml, helpScreenHtml, renderTable, titleScreenHtml } from './render.js';
+import { beginTurn, loadProgress, logEvent, makeRng, newDuel, saveProgress, shuffleWith } from './state.js';
+import { collectionScreenHtml, draftScreenHtml, endScreenHtml, helpScreenHtml, relicScreenHtml, renderTable, titleScreenHtml } from './render.js';
 import { burst, confettiRain, floatText, shakeStage, stagePoint } from './effects.js';
 import { isMuted, sounds, toggleMute } from './audio.js';
 
@@ -14,6 +14,7 @@ let progress = loadProgress();
 let state = null;
 let busy = false;
 let overlayReturn = 'title';
+let pendingStart = null;
 
 function toast(message) {
   const element = document.getElementById('toast');
@@ -51,14 +52,38 @@ function startDuel(keeperIndex, seed, extra) {
   hideOverlay();
   refresh();
   sounds.flip();
-  toast(`Duel vs ${state.keeper.name}. Your move, Gardener.`);
+  const relic = state.relic ? relicById(state.relic) : null;
+  toast(relic
+    ? `${relic.name} in hand. Duel vs ${state.keeper.name} — your move, Gardener.`
+    : `Duel vs ${state.keeper.name}. Your move, Gardener.`);
+}
+
+// Relic choice gates every duel except the set Puzzle board. The
+// pending start closure receives the chosen relic id, so each mode
+// keeps its own seed, depth and life bonus untouched.
+function offerRelics(startFn, pickSeed, contextLine) {
+  pendingStart = startFn;
+  const rng = pickSeed ? makeRng(pickSeed) : Math.random;
+  const picks = shuffleWith(rng, RELICS).slice(0, 3);
+  showOverlay(relicScreenHtml(picks, contextLine));
 }
 
 // Endless Garden: Keepers cycle back with +4 life per depth cleared.
-function startEndless(depth) {
+function startEndless(depth, relic) {
   const keeperIndex = (Math.min(progress.campaign, 7) + depth) % KEEPERS.length;
-  startDuel(keeperIndex, undefined, { mode: 'endless', depth, lifeBonus: depth * 4 });
+  startDuel(keeperIndex, undefined, { mode: 'endless', depth, lifeBonus: depth * 4, relic });
   toast(`Endless Garden depth ${depth + 1}: ${state.keeper.name} returns with ${state.keeperSide.maxLife} life.`);
+}
+
+// Arena Gauntlet: a win-streak ladder. Round N faces the Nth Keeper
+// in rotation with +3 life per round cleared; one loss ends the run
+// and the best streak is kept on the title screen.
+function startGauntlet(round, relic) {
+  const keeperIndex = round % KEEPERS.length;
+  startDuel(keeperIndex, undefined, { mode: 'gauntlet', depth: round, lifeBonus: round * 3, relic });
+  logEvent(state, `Arena Gauntlet round ${round + 1} — win streak on the line.`);
+  refresh();
+  toast(`⚑ Gauntlet round ${round + 1}: ${state.keeper.name} at ${state.keeperSide.maxLife} life. Win to climb.`);
 }
 
 // Puzzle Duel: a set board, a short clock. Win in 3 turns or the
@@ -170,6 +195,9 @@ function finishDuelIfOver() {
       rewards.unlockedName = CARD_POOL[progress.unlocked].name;
       progress.unlocked += 1;
     }
+    if (state.mode === 'gauntlet') {
+      progress.gauntletBest = Math.max(progress.gauntletBest || 0, state.depth + 1);
+    }
     sounds.win();
     confettiRain(110);
   } else {
@@ -256,12 +284,22 @@ function selectHandCard(index) {
 }
 
 function handleAction(action) {
-  if (action === 'duel') startDuel(Math.min(progress.campaign, 7));
-  else if (action === 'campaign') startDuel(Math.min(progress.campaign, 7));
-  else if (action === 'next-keeper' && state && state.mode === 'endless') startEndless(state.depth + 1);
-  else if (action === 'next-keeper') startDuel(Math.min(progress.campaign, 7));
-  else if (action === 'daily') startDuel(Math.min(progress.campaign, 7), dailySeed(), { mode: 'daily' });
-  else if (action === 'endless') startEndless(0);
+  if (action === 'duel') offerRelics((relic) => startDuel(Math.min(progress.campaign, 7), undefined, { relic }));
+  else if (action === 'campaign') offerRelics((relic) => startDuel(Math.min(progress.campaign, 7), undefined, { mode: 'campaign', relic }));
+  else if (action === 'next-keeper' && state && state.mode === 'endless') {
+    const depth = state.depth + 1;
+    offerRelics((relic) => startEndless(depth, relic), null, `Depth ${depth + 1} awaits. Choose a relic for the deeper garden.`);
+  } else if (action === 'next-keeper' && state && state.mode === 'gauntlet') {
+    const round = state.depth + 1;
+    offerRelics((relic) => startGauntlet(round, relic), null, `Gauntlet round ${round + 1} — the next Keeper is stronger. Choose a relic.`);
+  } else if (action === 'next-keeper') offerRelics((relic) => startDuel(Math.min(progress.campaign, 7), undefined, { relic }));
+  else if (action === 'daily') {
+    const seed = dailySeed();
+    offerRelics((relic) => startDuel(Math.min(progress.campaign, 7), seed, { mode: 'daily', relic }), seed,
+      'Today\'s three relics are the same for every Gardener. Choose one.');
+  } else if (action === 'endless') offerRelics((relic) => startEndless(0, relic));
+  else if (action === 'gauntlet') offerRelics((relic) => startGauntlet(0, relic), null,
+    'Arena Gauntlet: win, and the next Keeper returns stronger. Choose your first relic.');
   else if (action === 'puzzle') startPuzzle();
   else if (action === 'draft') showDraft();
   else if (action === 'collection') { overlayReturn = state && state.phase !== 'over' && !overlay.classList.contains('visible') ? 'duel' : overlayReturn; showOverlay(collectionScreenHtml(progress)); }
@@ -274,13 +312,24 @@ function handleAction(action) {
 }
 
 document.addEventListener('click', (event) => {
+  const relicPick = event.target.closest('[data-relic]');
+  if (relicPick && pendingStart) {
+    const startFn = pendingStart;
+    pendingStart = null;
+    sounds.resonance();
+    startFn(relicPick.dataset.relic);
+    return;
+  }
   const draftPick = event.target.closest('[data-draft]');
   if (draftPick) {
-    startDuel(Math.min(progress.campaign, 7), undefined, { mode: 'draft' });
-    state.player.hand[0] = draftPick.dataset.draft;
-    logEvent(state, `Drafted ${cardById(draftPick.dataset.draft).name} into your opening hand.`);
-    refresh();
-    toast(`${cardById(draftPick.dataset.draft).name} drafted. Your move, Gardener.`);
+    const draftedId = draftPick.dataset.draft;
+    offerRelics((relic) => {
+      startDuel(Math.min(progress.campaign, 7), undefined, { mode: 'draft', relic });
+      state.player.hand[0] = draftedId;
+      logEvent(state, `Drafted ${cardById(draftedId).name} into your opening hand.`);
+      refresh();
+      toast(`${cardById(draftedId).name} drafted. Your move, Gardener.`);
+    }, null, `${cardById(draftedId).name} is yours. Now choose a relic to carry beside it.`);
     return;
   }
   const actionButton = event.target.closest('[data-action]');
@@ -337,7 +386,7 @@ fitStage();
 
 // Deterministic screenshot states: rich, settled boards with no timers pending.
 function shotState(kind) {
-  progress = { crowns: 12, streak: 3, bestStreak: 5, unlocked: 26, campaign: 3, wins: 9 };
+  progress = { crowns: 12, streak: 3, bestStreak: 5, unlocked: 31, campaign: 3, wins: 9, gauntletBest: 4 };
   if (kind === 'title') {
     state = newDuel({ keeperIndex: 3, seed: 777 });
     state.intent = describeIntent(state);
@@ -345,7 +394,7 @@ function shotState(kind) {
     showOverlay(titleScreenHtml(progress));
     return;
   }
-  state = newDuel({ keeperIndex: 3, seed: 424242 });
+  state = newDuel({ keeperIndex: 3, seed: 424242, relic: 'ember-heart' });
   // Hand-craft a mid-duel: creatures both sides, spent lanterns, surge nearly lit.
   const place = (laneIndex, who, cardId, health, extra) => {
     const card = cardById(cardId);
@@ -354,13 +403,13 @@ function shotState(kind) {
     if (who === 'player') state.lanes[laneIndex].player = creature;
     else state.lanes[laneIndex].keeper = creature;
   };
-  place(0, 'player', 'ember-fox', 2);
-  place(0, 'keeper', 'ash-knight', 3);
+  place(0, 'player', 'ember-bat', 2);
+  place(0, 'keeper', 'ash-knight', 3, { attack: 4 });
   place(1, 'player', 'tide-turtle', 8, { maxHealth: 8 });
-  place(1, 'keeper', 'mist-heron', 3);
-  place(2, 'player', 'sporecap', 3);
-  place(2, 'keeper', 'cinder-phoenix', 2, { frozen: true });
-  state.player.hand = ['pyre-stag', 'root-snare', 'nova-owl', 'constellation', 'overgrow', 'astral-squire', 'frost-bloom'];
+  place(1, 'keeper', 'echo-dolphin', 3, { attack: 4 });
+  place(2, 'player', 'thorn-boar', 5);
+  place(2, 'keeper', 'cinder-phoenix', 2, { frozen: true, attack: 5 });
+  state.player.hand = ['pyre-stag', 'void-lynx', 'siphon-tide', 'constellation', 'cinder-golem', 'astral-squire', 'frost-bloom'];
   state.keeperSide.hand = ['seed-storm', 'elder-oak', 'comet-cat', 'moonwell', 'cinder-imp', 'thorn-maw'];
   state.player.deck = state.player.deck.slice(0, 11);
   state.keeperSide.deck = state.keeperSide.deck.slice(0, 12);
@@ -374,16 +423,17 @@ function shotState(kind) {
   state.player.maxLanterns = 6;
   state.keeperSide.lanterns = 5;
   state.keeperSide.maxLanterns = 6;
-  state.surge = 8;
-  state.score = 720;
+  state.surge = 9;
+  state.score = 860;
+  state.enraged = true;
   state.suitsPlayedThisTurn = ['ember', 'ember'];
   state.resonanceFired = true;
-  state.combo = 2;
-  state.stats = { kills: 2, resonances: 1, bestCombo: 2, novas: 0, cardsPlayed: 9 };
+  state.combo = 3;
+  state.stats = { kills: 2, resonances: 1, bestCombo: 3, novas: 0, cardsPlayed: 11, drained: 4 };
   state.selectedHandIndex = 0;
   state.focusedLane = 0;
-  logEvent(state, 'Ember Resonance lit! Surge +3.');
-  logEvent(state, 'Cinder Phoenix frozen. Combo Chain ×2…');
+  logEvent(state, 'Keeper Wren enrages at half life — Keeper creatures +1 attack!');
+  logEvent(state, 'Resonance + Ember Heart: surge +5!');
   state.intent = describeIntent(state);
   if (kind === 'cover') {
     refresh();

@@ -23,7 +23,7 @@ export function shuffleWith(rng, list) {
   return copy;
 }
 
-// A 24-card deck drawn from the 34-card pool, favouring one suit, so
+// A 24-card deck drawn from the 40-card pool, favouring one suit, so
 // every duel shows a different slice of the garden.
 export function buildDeck(rng, favourSuit) {
   const ids = CARD_POOL.map((card) => card.id);
@@ -74,8 +74,10 @@ export function newDuel(options) {
     combo: 0,
     mode: opts.mode || 'duel',
     depth: opts.depth || 0,
-    stats: { kills: 0, resonances: 0, bestCombo: 0, novas: 0, cardsPlayed: 0 },
-    surge: 0,
+    relic: opts.relic || null,
+    enraged: false,
+    stats: { kills: 0, resonances: 0, bestCombo: 0, novas: 0, cardsPlayed: 0, drained: 0 },
+    surge: opts.relic === 'star-compass' ? 3 : 0,
     score: 0,
     crowns: opts.crowns || 0,
     streak: opts.streak || 0,
@@ -83,7 +85,7 @@ export function newDuel(options) {
     intent: 'The Keeper watches your lanterns…',
     lastDamage: null,
   };
-  drawCards(state, 'player', 5);
+  drawCards(state, 'player', state.relic === 'star-compass' ? 6 : 5);
   drawCards(state, 'keeper', 5);
   logEvent(state, `Turn 1 — ${keeper.name} lights the first lantern.`);
   return state;
@@ -132,10 +134,15 @@ export function beginTurn(state, who) {
     }
   }
   if (state.turn > 1 || who === 'keeper') drawCards(state, who, 1);
+  // Moonwell Chalice relic: a slow, steady sustain engine.
+  if (who === 'player' && state.relic === 'moonwell-chalice' && state.player.life < state.player.maxLife) {
+    state.player.life = Math.min(state.player.maxLife, state.player.life + 2);
+    logEvent(state, 'Moonwell Chalice heals you 2.');
+  }
 }
 
 export function loadProgress() {
-  const fallback = { crowns: 0, streak: 0, bestStreak: 0, unlocked: 14, campaign: 0, wins: 0 };
+  const fallback = { crowns: 0, streak: 0, bestStreak: 0, unlocked: 14, campaign: 0, wins: 0, gauntletBest: 0 };
   try {
     const raw = localStorage.getItem('moonpetal-duel-progress');
     if (!raw) return fallback;

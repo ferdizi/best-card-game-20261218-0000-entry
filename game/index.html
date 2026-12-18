@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Moonpetal Duel: a lane card duel against the eight Keepers of the Ninth Garden. 34 cards, Resonance, Combo Chains, Garden Quests, Endless, Puzzle and Draft modes.">
+<meta name="description" content="Moonpetal Duel: a lane card duel against the eight Keepers of the Ninth Garden. 40 cards, Relics, Lifesteal, Thorns, Echo, Resonance, Combo Chains, Garden Quests, Arena Gauntlet, Endless, Puzzle and Draft modes.">
 <title>Moonpetal Duel — Lanterns of the Ninth Garden</title>
 <link rel="stylesheet" href="src/style.css">
 </head>
@@ -64,8 +64,7 @@
       <div class="panel-block" id="surge-block">
         <div class="panel-title">LANTERN SURGE <span id="surge-value">0/10</span></div>
         <div class="surge-track"><div id="surge-fill"></div></div>
-        <button id="ultimate-button" disabled>✦ Ninth Lantern Nova</button>
-        <div class="panel-note">At 10, the Nova deals 3 to all foes.</div>
+        <button id="ultimate-button" disabled title="At surge 10, the Nova deals 3 damage to every Keeper creature">✦ Ninth Lantern Nova</button>
       </div>
       <div class="panel-block" id="quest-block">
         <div class="panel-title">✦ GARDEN QUESTS</div>
@@ -86,7 +85,8 @@
           <div class="lantern-label">LANTERNS <span id="lantern-value">1/1</span></div>
           <div id="lantern-pips"></div>
         </div>
-        <div id="player-meta" class="duelist-blurb">♛ 0 crowns · streak 0 · album 14/26</div>
+        <div id="player-meta" class="duelist-blurb">♛ 0 crowns · streak 0 · album 14/40</div>
+        <div id="relic-line"><span class="relic-icon">◆</span> RELIC <strong>none yet</strong><br><span class="relic-text">Choose 1 of 3 before each duel.</span></div>
       </div>
     </div>
     <div id="player-hand-wrap">

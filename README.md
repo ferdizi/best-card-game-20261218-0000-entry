@@ -20,10 +20,11 @@ they fight the creature opposite them, or strike the hero directly when
 the lane is open. Newly played creatures wait one turn before attacking.
 
 Four suits, told apart by colour **and** shape: Ember (red flame), Tide
-(blue drop), Thorn (green leaf), Star (gold diamond). The pool holds 34
+(blue drop), Thorn (green leaf), Star (gold diamond). The pool holds 40
 cards — creatures with Shield, Pierce, Guard, Bloom, Spark, Draw, Surge,
-Vengeance, Spores, Drift and Attune abilities, plus spells that burn,
-freeze, snare, ward, heal, buff, sweep the board or draw fresh cards.
+Vengeance, Spores, Drift, Attune, Lifesteal, Thorns and Echo abilities,
+plus spells that burn, freeze, snare, ward, heal, buff, sweep the board,
+drain life or draw fresh cards.
 
 Depth systems on the table:
 
@@ -36,13 +37,25 @@ Depth systems on the table:
 - **Keeper intent** — a banner names the Keeper's likely next play, so you
   can block that lane, freeze that threat, or race the open altar.
 - **Combo Chain** — a third card in one turn lights surge +2, so cheap
-  hands become a plan, and **Garden Quests** track four side goals live
-  on the right rail (resonate, destroy 3 creatures, combo ×3, Nova).
-- **Seven modes**: Duel, **Campaign ladder** of eight Keepers, **Daily
+  hands become a plan, and **Garden Quests** track five side goals live
+  on the right rail (resonate, destroy 3 creatures, combo ×3, drain 6
+  life with Lifesteal, Nova).
+- **Relics** — choose 1 of 3 before every duel (except the set Puzzle
+  board). Ember Heart, Moonwell Chalice, Thorn Crown, Star Compass,
+  Lantern of Echoes and Gilded Seed each bend a real rule: resonance
+  surge, turn-start healing, team-wide Thorns, a head-start Surge,
+  early Combo payouts, or double kill surge. The held relic is shown
+  on the Gardener panel all duel.
+- **Boss Phase** — at half life the Keeper **enrages**: every Keeper
+  creature gains +1 attack, including ones played later. The panel,
+  intent banner and battle log all announce it.
+- **Eight modes**: Duel, **Campaign ladder** of eight Keepers, **Daily
   Seed**, **Endless Garden** (Keepers return with +4 life per depth),
   **Puzzle Duel** (a set board, win in 3 turns), **Draft Pick** (choose
-  1 of 3 epics into your opening hand) and a **collection album** of all
-  34 cards that fills as you win. Crowns, streaks and score persist.
+  1 of 3 epics into your opening hand), **Arena Gauntlet** (a win-streak
+  ladder where each Keeper returns with +3 life; one loss ends the run)
+  and a **collection album** of all 40 cards that fills as you win.
+  Crowns, streaks, best Gauntlet run and score persist.
 
 ## Controls
 
@@ -63,10 +76,11 @@ http), for example `npx serve game`. Screenshot states are built in:
 ## Structure
 
 - `game/index.html` — the 1280×800 stage markup.
-- `game/src/cards.js` — the 34-card pool, four suits, eight Keepers,
-  Garden Quests and the seven game modes.
+- `game/src/cards.js` — the 40-card pool, four suits, eight Keepers,
+  six Relics, Garden Quests and the eight game modes.
 - `game/src/state.js` — game state, seeded RNG, decks, turn flow, progress.
-- `game/src/combat.js` — playing cards, resonance, surge, lane combat.
+- `game/src/combat.js` — playing cards, resonance, surge, lane combat,
+  Lifesteal/Thorns/Echo, relic passives and the Keeper enrage.
 - `game/src/ai.js` — the Keeper AI and its honest intent banner.
 - `game/src/render.js` — card faces, SVG art, lanes, hands, all screens.
 - `game/src/effects.js` — damage numbers, particles, shake, confetti.

@@ -2,7 +2,7 @@
 // lanes, both hands, life/lantern/surge panels, and every full-screen view
 // (title, help, collection album, victory, defeat).
 
-import { CARD_POOL, GAME_MODES, GARDEN_QUESTS, KEEPERS, RARITY_GEMS, SUITS, cardById } from './cards.js';
+import { CARD_POOL, GAME_MODES, GARDEN_QUESTS, KEEPERS, RARITY_GEMS, SUITS, cardById, relicById } from './cards.js';
 import { effectiveAttack } from './combat.js';
 
 export function suitIcon(suitId, size) {
@@ -47,6 +47,11 @@ export function creatureArt(card) {
     jelly: `<path d="M22 52 a28 24 0 0 1 56 0 q-8 8-14 0 q-7 9-14 0 q-7 9-14 0 q-6 8-14 0Z" fill="${main}"/><path d="M32 58 q-4 14 2 24 M46 60 q-2 14 2 26 M60 60 q2 14-2 26 M72 56 q6 12 0 24" stroke="${deep}" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="38" cy="40" r="4" fill="#fff"/><circle cx="62" cy="40" r="4" fill="#fff"/><circle cx="50" cy="30" r="6" fill="#fff3c4"/>`,
     mushroom: `<path d="M14 46 a36 26 0 0 1 72 0 q-36 10-72 0Z" fill="${main}"/><circle cx="34" cy="34" r="6" fill="${soft}"/><circle cx="58" cy="26" r="5" fill="${soft}"/><circle cx="70" cy="40" r="4" fill="${soft}"/><path d="M38 52 h24 l5 34 q-17 8-34 0Z" fill="#fff3c4"/><circle cx="44" cy="66" r="3.4" fill="#1c1c28"/><circle cx="58" cy="66" r="3.4" fill="#1c1c28"/><path d="M44 76 q7 5 14 0" stroke="#1c1c28" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
     squire: `<circle cx="50" cy="34" r="17" fill="#f2c49b"/><path d="M31 32 a19 16 0 0 1 38 0 l0 8 h-38Z" fill="#8fa3b8"/><path d="M50 12 l4 9 l10 1 l-7 7 l2 10 l-9-6 l-9 6 l2-10 l-7-7 l10-1Z" fill="#ffd166"/><path d="M30 92 q4-34 20-38 q16 4 20 38Z" fill="${deep}"/><path d="M50 54 v38" stroke="#ffd166" stroke-width="5"/><circle cx="50" cy="66" r="7" fill="#fff3c4"/>`,
+    bat: `<path d="M44 44 Q16 22 6 40 Q16 44 14 56 Q28 52 34 64 Q40 52 44 52Z" fill="${deep}"/><path d="M56 44 Q84 22 94 40 Q84 44 86 56 Q72 52 66 64 Q60 52 56 52Z" fill="${deep}"/><ellipse cx="50" cy="56" rx="17" ry="24" fill="${main}"/><path d="M38 36 L34 18 L48 30Z" fill="${main}"/><path d="M62 36 L66 18 L52 30Z" fill="${main}"/><circle cx="43" cy="48" r="4.2" fill="#1c1c28"/><circle cx="57" cy="48" r="4.2" fill="#1c1c28"/><circle cx="44.5" cy="46.5" r="1.4" fill="#fff"/><circle cx="58.5" cy="46.5" r="1.4" fill="#fff"/><path d="M42 64 l3 8 l3-8 M54 64 l3 8 l3-8" stroke="#fff" stroke-width="3.5" fill="none" stroke-linejoin="round"/><circle cx="50" cy="78" r="6" fill="#ffd166"/>`,
+    golem: `<path d="M28 92 L24 48 Q24 28 42 24 L58 24 Q76 28 76 48 L72 92Z" fill="#8a5a44"/><path d="M24 52 L8 66 L20 78 L28 64Z" fill="#6b4230"/><path d="M76 52 L92 66 L80 78 L72 64Z" fill="#6b4230"/><path d="M38 24 q2-14 12-16 q10 2 12 16Z" fill="${main}"/><circle cx="41" cy="42" r="4.5" fill="#ffd166"/><circle cx="59" cy="42" r="4.5" fill="#ffd166"/><path d="M38 62 h24 M44 62 v10 M56 62 v10" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/><path d="M32 34 l8 8 M68 34 l-8 8" stroke="${deep}" stroke-width="4" stroke-linecap="round"/>`,
+    dolphin: `<path d="M10 58 Q34 26 66 30 Q86 33 92 46 Q80 50 72 48 Q84 62 78 76 Q62 58 40 60 Q18 62 10 58Z" fill="${main}"/><path d="M44 34 Q50 16 64 12 Q62 28 54 36Z" fill="${deep}"/><path d="M14 58 Q4 48 6 34 Q18 40 22 52Z" fill="${deep}"/><ellipse cx="52" cy="52" rx="24" ry="9" fill="${soft}" transform="rotate(-8 52 52)"/><circle cx="76" cy="42" r="4" fill="#1c1c28"/><path d="M20 82 q10-8 20 0 q10 8 20 0 q10-8 20 0" stroke="${deep}" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="30" cy="24" r="4" fill="#bfe0ff"/><circle cx="44" cy="16" r="3" fill="#bfe0ff"/>`,
+    boar: `<ellipse cx="50" cy="58" rx="34" ry="27" fill="${main}"/><path d="M28 40 l-6-16 l16 8 M44 34 l-2-17 l13 11 M62 36 l6-15 l9 14" stroke="${deep}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="50" cy="66" rx="15" ry="11" fill="${soft}"/><circle cx="44" cy="66" r="3.2" fill="#1c1c28"/><circle cx="56" cy="66" r="3.2" fill="#1c1c28"/><path d="M30 72 q-10 2-13-8 M70 72 q10 2 13-8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="38" cy="50" r="4" fill="#1c1c28"/><circle cx="62" cy="50" r="4" fill="#1c1c28"/>`,
+    lynx: `<path d="M26 36 L18 6 L40 24Z" fill="${deep}"/><path d="M74 36 L82 6 L60 24Z" fill="${deep}"/><path d="M18 6 l-3-4 M82 6 l3-4" stroke="#1c1c28" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="54" r="29" fill="${main}"/><path d="M28 66 q-12 8-8 20 M72 66 q12 8 8 20" stroke="${deep}" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="70" rx="13" ry="10" fill="${soft}"/><path d="M45 66 h10 l-5 6Z" fill="#1c1c28"/><path d="M34 44 l9 4 M66 44 l-9 4" stroke="${deep}" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="52" r="4.2" fill="#1c1c28"/><circle cx="60" cy="52" r="4.2" fill="#1c1c28"/><circle cx="50" cy="30" r="5" fill="#fff3c4"/>`,
   };
   const spells = {
     'flame-burst': `<path d="M50 6 C60 24 78 34 78 56 a28 28 0 1 1 -56 0 C22 34 40 24 50 6Z" fill="${main}"/><path d="M50 34 c7 9 12 13 12 21 a12 12 0 1 1 -24 0 c0-8 5-12 12-21Z" fill="#ffd166"/>`,
@@ -57,9 +62,10 @@ export function creatureArt(card) {
     storm: `<path d="M24 58 a20 16 0 1 1 8-30 a24 18 0 0 1 38 6 a18 14 0 1 1 -6 24Z" fill="${deep}"/><path d="M34 66 l-6 14 M52 68 l-6 14 M70 66 l-6 14" stroke="${main}" stroke-width="6" stroke-linecap="round"/><circle cx="30" cy="88" r="4" fill="#ffd166"/><circle cx="64" cy="90" r="4" fill="#ffd166"/>`,
     meteor: `<circle cx="64" cy="62" r="20" fill="${main}"/><path d="M52 48 L14 14 M62 42 L30 8 M44 58 L8 34" stroke="#ffd166" stroke-width="7" stroke-linecap="round"/><circle cx="58" cy="56" r="5" fill="${deep}"/><circle cx="72" cy="70" r="4" fill="${deep}"/>`,
     lantern: `<rect x="32" y="24" width="36" height="52" rx="16" fill="${main}"/><rect x="40" y="14" width="20" height="10" rx="4" fill="${deep}"/><rect x="40" y="76" width="20" height="10" rx="4" fill="${deep}"/><circle cx="50" cy="50" r="13" fill="#fff3c4"/><path d="M50 40 l3 7 l7 1 l-5 5 l1 7 l-6-4 l-6 4 l1-7 l-5-5 l7-1Z" fill="${deep}"/>`,
+    wave: `<path d="M8 74 Q20 34 52 24 Q88 14 92 44 Q94 66 74 68 Q58 70 58 54 Q58 42 70 42" stroke="${main}" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M14 86 q12-9 24 0 q12 9 24 0 q12-9 24 0" stroke="${deep}" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="34" cy="30" r="5" fill="#bfe0ff"/><circle cx="52" cy="18" r="4" fill="#bfe0ff"/><circle cx="84" cy="26" r="4.5" fill="#fff"/><path d="M50 58 q6 8 0 13 q-6-5 0-13Z" fill="#ef476f"/>`,
   };
   const body = bodies[card.art] || spells[card.art] || bodies.sprout;
-  const withEyes = bodies[card.art] && !['knight', 'turtle', 'heron', 'leviathan', 'oak', 'dancer', 'maw', 'owl', 'dragon', 'bird', 'phoenix', 'jelly', 'mushroom', 'squire'].includes(card.art) ? eyes : '';
+  const withEyes = bodies[card.art] && !['knight', 'turtle', 'heron', 'leviathan', 'oak', 'dancer', 'maw', 'owl', 'dragon', 'bird', 'phoenix', 'jelly', 'mushroom', 'squire', 'bat', 'golem', 'dolphin', 'boar', 'lynx'].includes(card.art) ? eyes : '';
   return `<svg class="card-art-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="${soft}" opacity="0.55"/>${body}${withEyes}</svg>`;
 }
 
@@ -118,6 +124,10 @@ export function laneCreatureHtml(state, lane, who) {
     card.ability === 'spores' ? '<span class="mini-badge guard-badge">SPORES</span>' : '',
     card.ability === 'drift' ? '<span class="mini-badge frozen-badge">DRIFT</span>' : '',
     card.ability === 'attune' ? '<span class="mini-badge new-badge">ATTUNE</span>' : '',
+    card.ability === 'lifesteal' ? '<span class="mini-badge lifesteal-badge">♥ LIFESTEAL</span>' : '',
+    card.ability === 'thorns' ? '<span class="mini-badge thorns-badge">✿ THORNS 2</span>' : '',
+    card.ability === 'echo' ? '<span class="mini-badge echo-badge">≋ ECHO</span>' : '',
+    who === 'player' && state.relic === 'thorn-crown' && card.ability !== 'thorns' ? '<span class="mini-badge thorns-badge">✿ THORNS 1</span>' : '',
     creature.justPlayed ? '<span class="mini-badge new-badge">NEW</span>' : '',
   ].join('');
   return `<div class="lane-slot creature-slot ${who}-slot suit-${card.suit}" data-lane="${lane.index}" data-side="${who}"
@@ -143,9 +153,16 @@ export function renderTable(state, progress) {
   $('player-life').textContent = Math.max(0, state.player.life);
   $('keeper-life-max').textContent = `/ ${state.keeperSide.maxLife}`;
   $('player-life-max').textContent = `/ ${state.player.maxLife}`;
-  $('keeper-blurb').textContent = state.keeper.title;
+  $('keeper-blurb').textContent = state.enraged
+    ? '⚠ ENRAGED · +1 ATK'
+    : state.keeper.title;
   $('keeper-blurb').title = state.keeper.blurb;
+  $('keeper-blurb').classList.toggle('enraged-line', Boolean(state.enraged));
   $('player-meta').textContent = `♛ ${progress.crowns} · streak ${progress.streak} · album ${progress.unlocked}/${CARD_POOL.length}`;
+  const heldRelic = state.relic ? relicById(state.relic) : null;
+  $('relic-line').innerHTML = heldRelic
+    ? `<span class="relic-icon">${heldRelic.icon}</span> RELIC <strong>${heldRelic.name}</strong><br><span class="relic-text">${heldRelic.text}</span>`
+    : '<span class="relic-icon">◆</span> RELIC <strong>none yet</strong><br><span class="relic-text">Choose 1 of 3 before each duel.</span>';
   $('keeper-life-fill').style.width = `${Math.max(0, (state.keeperSide.life / state.keeperSide.maxLife) * 100)}%`;
   $('player-life-fill').style.width = `${Math.max(0, (state.player.life / state.player.maxLife) * 100)}%`;
   $('turn-value').textContent = state.turn;
@@ -219,13 +236,13 @@ export function renderTable(state, progress) {
 export function titleScreenHtml(progress) {
   const campaignPips = KEEPERS.map((keeper, i) =>
     `<span class="campaign-pip ${i < progress.campaign ? 'cleared' : ''} ${i === progress.campaign ? 'current' : ''}" title="${keeper.name}">${i + 1}</span>`).join('');
-  const showcase = ['eclipse-dragon', 'cinder-phoenix', 'deep-leviathan', 'constellation'].map((id, i) =>
+  const showcase = ['eclipse-dragon', 'ember-bat', 'thorn-boar', 'void-lynx'].map((id, i) =>
     handCardHtml(cardById(id), { index: i, affordable: true, fan: (i - 1.5) * 6 })).join('');
   return `<div class="screen title-screen">
     <div class="title-lanterns" aria-hidden="true">${'<span class="hanging-lantern"></span>'.repeat(9)}</div>
     <div class="title-logo">${suitIcon('star', 54)}<h1>MOONPETAL<br>DUEL</h1>${suitIcon('ember', 54)}</div>
     <p class="title-tagline">Lanterns of the Ninth Garden — a lane card duel against the eight Keepers.<br>
-    34 cards, 4 suits, Resonance, Combo Chains, Garden Quests and the Ninth Lantern Nova.</p>
+    40 cards, 4 suits, Relics, Lifesteal, Thorns, Echo, Resonance and the Ninth Lantern Nova.</p>
     <div class="title-showcase">${showcase}</div>
     <div class="title-modes">
       <button class="mode-button primary-mode" data-action="duel">⚔ DUEL<small>Quick duel vs ${KEEPERS[Math.min(progress.campaign, 7)].name}</small></button>
@@ -234,10 +251,11 @@ export function titleScreenHtml(progress) {
       <button class="mode-button" data-action="endless">∞ ENDLESS<small>Keepers return stronger each win</small></button>
       <button class="mode-button" data-action="puzzle">✦ PUZZLE DUEL<small>A set board: win in 3 turns</small></button>
       <button class="mode-button" data-action="draft">◆ DRAFT PICK<small>Choose 1 of 3 epics, then duel</small></button>
+      <button class="mode-button gauntlet-mode" data-action="gauntlet">⚑ ARENA GAUNTLET<small>Win-streak ladder · best ${progress.gauntletBest || 0} · Keepers escalate</small></button>
       <button class="mode-button" data-action="collection">▦ COLLECTION<small>${progress.unlocked}/${CARD_POOL.length} cards in your album</small></button>
       <button class="mode-button" data-action="help">? HOW TO PLAY<small>Rules and keyboard controls</small></button>
     </div>
-    <div class="title-modes-note">${GAME_MODES.length} game modes · every mode uses the full 34-card pool</div>
+    <div class="title-modes-note">${GAME_MODES.length} game modes · choose 1 of 3 Relics before every duel · full 40-card pool</div>
     <div class="title-progress">
       <span>CAMPAIGN</span><span class="campaign-pips">${campaignPips}</span>
       <span class="title-stat">♛ ${progress.crowns} crowns</span>
@@ -264,11 +282,13 @@ export function helpScreenHtml() {
         <p><strong>Resonance:</strong> play 2 cards of one suit in a turn for a bonus and surge +3.</p>
         <p><strong>Lantern Surge:</strong> combos and kills fill the meter. At 10, unleash the <strong>Ninth Lantern Nova</strong> for 3 damage to every Keeper creature.</p>
         <p><strong>Read the intent:</strong> the banner names the Keeper's likely play, so block that lane or freeze that threat.</p>
-        <p><strong>Combo Chain:</strong> a 3rd card in one turn lights surge +2. <strong>Garden Quests</strong> on the right rail track side goals live.</p>
+        <p><strong>Combo Chain:</strong> a 3rd card in one turn lights surge +2. <strong>Garden Quests</strong> on the right rail track five side goals live.</p>
+        <p><strong>Relics:</strong> choose 1 of 3 before every duel. Ember Heart, Moonwell Chalice, Thorn Crown, Star Compass, Lantern of Echoes and Gilded Seed each bend a real rule.</p>
+        <p><strong>Boss Phase:</strong> at half life the Keeper <strong>enrages</strong> — every Keeper creature gains +1 attack. Finish fast, or freeze the board.</p>
         <h3>Keywords</h3>
-        <p>Shield blocks a hit · Pierce spills excess to the hero · Guard must be fought first · Bloom heals · Spark zaps · Freeze skips an attack · Vengeance burns on death · Spores heal on death · Drift freezes on play · Attune charges the Surge.</p>
+        <p>Shield blocks a hit · Pierce spills excess · Guard must be fought first · Bloom heals · Spark zaps · Freeze skips an attack · Vengeance burns on death · Spores heal on death · Drift freezes on play · Attune charges Surge · <strong>Lifesteal</strong> mends you as it bites · <strong>Thorns 2</strong> punishes attackers · <strong>Echo</strong> rings again for 1 · <strong>Drain</strong> steals life.</p>
         <h3>Modes</h3>
-        <p>Duel, Campaign ladder, Daily Seed, Endless Garden (Keepers return with more life), Puzzle Duel (win a set board in 3 turns) and Draft Pick (choose 1 of 3 epics first).</p>
+        <p>Duel, Campaign, Daily Seed, Endless, Puzzle Duel, Draft Pick and <strong>Arena Gauntlet</strong>: a win-streak ladder where each Keeper returns with +3 life. One loss ends the run.</p>
       </div>
     </div>
     <div class="key-grid">
@@ -288,6 +308,23 @@ export function draftScreenHtml(cardIds) {
     <h2>DRAFT PICK</h2>
     <p class="end-line">The garden offers three epics. Choose one — it joins your opening hand.</p>
     <div class="draft-row">${picks}</div>
+    <button class="mode-button" data-action="title">BACK TO TITLE</button>
+  </div>`;
+}
+
+// Relic choice: three passives face up before the duel. The pick is
+// shown on the Gardener panel all duel and wired into combat maths.
+export function relicScreenHtml(relics, contextLine) {
+  const picks = relics.map((relic) => `<button class="relic-pick" data-relic="${relic.id}">
+      <span class="relic-pick-icon">${relic.icon}</span>
+      <span class="relic-pick-name">${relic.name}</span>
+      <span class="relic-pick-text">${relic.text}</span>
+      <span class="relic-pick-blurb">${relic.blurb}</span>
+    </button>`).join('');
+  return `<div class="screen panel-screen relic-screen">
+    <h2>CHOOSE A RELIC</h2>
+    <p class="end-line">${contextLine || 'The garden offers three relics. One will bend the rules of this duel.'}</p>
+    <div class="relic-row">${picks}</div>
     <button class="mode-button" data-action="title">BACK TO TITLE</button>
   </div>`;
 }

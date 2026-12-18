@@ -14,7 +14,11 @@ export const LANE_SUITS = ['ember', 'tide', 'thorn'];
 // kind: 'creature' fights in a lane, 'spell' resolves at once on a lane or a face.
 // ability keywords: shield (blocks first hit), pierce (excess damage hits face),
 // guard (must be attacked first in its lane), bloom (heal on play),
-// spark (chain damage on play), draw (draw on play), surge (extra energy).
+// spark (chain damage on play), draw (draw on play), surge (extra energy),
+// vengeance (death burns across), spores (death heals), drift (freeze on play),
+// attune (surge on play), lifesteal (damage dealt heals your hero),
+// thorns (attackers take 2 back), echo (attack rings again for 1),
+// drain (spell steals life from a lane creature).
 export const CARD_POOL = [
   { id: 'cinder-imp', name: 'Cinder Imp', suit: 'ember', cost: 1, kind: 'creature', attack: 2, health: 1, rarity: 'common', ability: '', text: 'A spark with opinions.', art: 'imp' },
   { id: 'ember-fox', name: 'Ember Fox', suit: 'ember', cost: 2, kind: 'creature', attack: 3, health: 2, rarity: 'common', ability: 'pierce', text: 'Pierce. Excess damage burns the Keeper.', art: 'fox' },
@@ -58,7 +62,31 @@ export const CARD_POOL = [
   { id: 'root-snare', name: 'Root Snare', suit: 'thorn', cost: 2, kind: 'spell', attack: 0, health: 0, rarity: 'rare', ability: 'snare', text: 'Freeze a Keeper creature and deal 1 to it.', art: 'vines' },
   { id: 'astral-squire', name: 'Astral Squire', suit: 'star', cost: 2, kind: 'creature', attack: 3, health: 2, rarity: 'rare', ability: 'attune', text: 'Attune. On play, surge +2.', art: 'squire' },
   { id: 'constellation', name: 'Star Chart', suit: 'star', cost: 4, kind: 'spell', attack: 0, health: 0, rarity: 'epic', ability: 'constellation', text: 'Draw 2, heal 2, surge +3. Read the sky.', art: 'meteor' },
+
+  // The Lantern Deep expansion: six cards, three new combat keywords.
+  // Lifesteal turns offence into sustain, Thorns punishes every attacker,
+  // Echo makes one attack ring twice, and Drain steals life outright.
+  { id: 'ember-bat', name: 'Ember Bat', suit: 'ember', cost: 2, kind: 'creature', attack: 3, health: 2, rarity: 'rare', ability: 'lifesteal', text: 'Lifesteal. Its bite mends you.', art: 'bat' },
+  { id: 'cinder-golem', name: 'Cinder Golem', suit: 'ember', cost: 4, kind: 'creature', attack: 3, health: 6, rarity: 'epic', ability: 'thorns', text: 'Thorns 2. Attackers take 2 back.', art: 'golem' },
+  { id: 'echo-dolphin', name: 'Echo Dolphin', suit: 'tide', cost: 3, kind: 'creature', attack: 3, health: 3, rarity: 'rare', ability: 'echo', text: 'Echo. Its attack rings again for 1.', art: 'dolphin' },
+  { id: 'siphon-tide', name: 'Siphon Tide', suit: 'tide', cost: 3, kind: 'spell', attack: 0, health: 0, rarity: 'rare', ability: 'drain', text: 'Drain 3 from a lane creature. Heal 3.', art: 'wave' },
+  { id: 'thorn-boar', name: 'Thorn Boar', suit: 'thorn', cost: 3, kind: 'creature', attack: 3, health: 5, rarity: 'rare', ability: 'thorns', text: 'Thorns 2. Charge it and bleed.', art: 'boar' },
+  { id: 'void-lynx', name: 'Void Lynx', suit: 'star', cost: 4, kind: 'creature', attack: 5, health: 3, rarity: 'epic', ability: 'echo', text: 'Echo. It strikes, then its shadow does.', art: 'lynx' },
 ];
+
+// Relics: before every duel (except the set Puzzle board) the Gardener
+// chooses 1 of 3. Each passive is wired into real combat maths, so the
+// pick changes how the whole duel is played, not just the score.
+export const RELICS = [
+  { id: 'ember-heart', name: 'Ember Heart', icon: '♥', text: 'Resonance grants +2 extra surge.', blurb: 'Still warm from the first altar.' },
+  { id: 'moonwell-chalice', name: 'Moonwell Chalice', icon: '☾', text: 'Heal 2 at the start of your turn.', blurb: 'It refills itself by moonlight.' },
+  { id: 'thorn-crown', name: 'Thorn Crown', icon: '♛', text: 'Your creatures gain Thorns 1.', blurb: 'Every attacker pays a toll.' },
+  { id: 'star-compass', name: 'Star Compass', icon: '✦', text: 'Start with surge 3 and draw 1 extra card.', blurb: 'It points at the ninth lantern.' },
+  { id: 'lantern-of-echoes', name: 'Lantern of Echoes', icon: '◆', text: 'Combo Chain ×2 already lights surge +1.', blurb: 'Every play is heard twice.' },
+  { id: 'gilded-seed', name: 'Gilded Seed', icon: '✿', text: 'Kills grant surge +2 instead of +1.', blurb: 'What falls feeds the garden.' },
+];
+
+export const relicById = (id) => RELICS.find((relic) => relic.id === id);
 
 // Garden Quests: three side goals tracked live on the table beside the
 // Surge meter. Finishing one pays score and surge, so a losing board
@@ -67,10 +95,11 @@ export const GARDEN_QUESTS = [
   { id: 'resonate', label: 'Light a Resonance', goal: 1, stat: 'resonances' },
   { id: 'slay', label: 'Destroy 3 creatures', goal: 3, stat: 'kills' },
   { id: 'combo', label: 'Play 3 cards in a turn', goal: 3, stat: 'bestCombo' },
+  { id: 'drain', label: 'Drain 6 life (Lifesteal)', goal: 6, stat: 'drained' },
   { id: 'nova', label: 'Unleash the Nova', goal: 1, stat: 'novas' },
 ];
 
-// The seven ways into the garden, named once so the title screen, the
+// The eight ways into the garden, named once so the title screen, the
 // help page and the README all describe the same game.
 export const GAME_MODES = [
   { id: 'duel', name: 'Duel', blurb: 'Quick duel against the next Keeper' },
@@ -79,7 +108,8 @@ export const GAME_MODES = [
   { id: 'endless', name: 'Endless Garden', blurb: 'Keepers return stronger every win' },
   { id: 'puzzle', name: 'Puzzle Duel', blurb: 'A set board: win in 3 turns' },
   { id: 'draft', name: 'Draft Pick', blurb: 'Choose 1 of 3 epics, then duel' },
-  { id: 'collection', name: 'Collection', blurb: 'The 34-card album' },
+  { id: 'gauntlet', name: 'Arena Gauntlet', blurb: 'Win-streak ladder, Keepers escalate' },
+  { id: 'collection', name: 'Collection', blurb: 'The 40-card album' },
 ];
 
 export const cardById = (id) => CARD_POOL.find((card) => card.id === id);

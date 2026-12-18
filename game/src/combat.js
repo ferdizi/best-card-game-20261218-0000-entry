@@ -52,7 +52,11 @@ function hurtCreature(state, lane, who, amount, effects, sourceName) {
     sideOf(state, who).discard.push(creature.cardId);
     effects.push({ kind: 'death', lane: lane.index, side: who, text: `${dead.name} falls` });
     logEvent(state, `${dead.name} is destroyed in the ${SUITS[lane.suit].altar}.`);
-    if (who === 'keeper') { state.score += 40; state.surge = Math.min(10, state.surge + 1); state.stats.kills += 1; }
+    if (who === 'keeper') {
+      state.score += 40;
+      state.surge = Math.min(10, state.surge + (state.relic === 'gilded-seed' ? 2 : 1));
+      state.stats.kills += 1;
+    }
     // Death keywords: vengeance burns across the lane, spores mend the hero.
     if (dead.ability === 'vengeance') {
       const foe = who === 'player' ? 'keeper' : 'player';
@@ -74,7 +78,17 @@ function hurtHero(state, who, amount, effects, laneIndex) {
   side.life -= amount;
   effects.push({ kind: 'hero-damage', side: who, lane: laneIndex, amount, text: `-${amount}` });
   if (who === 'keeper') state.score += amount * 15;
+  // Boss Phase: at half life the Keeper enrages. Every creature they
+  // hold (and every one they play later) gains +1 attack, announced
+  // in the log, the intent banner and the Keeper panel.
+  if (who === 'keeper' && !state.enraged && side.life > 0 && side.life <= side.maxLife / 2) {
+    state.enraged = true;
+    for (const lane of state.lanes) if (lane.keeper) lane.keeper.attack += 1;
+    effects.push({ kind: 'resonance', text: `⚠ ${state.keeper.name} ENRAGES! Keeper creatures +1 attack.` });
+    logEvent(state, `${state.keeper.name} enrages at half life — Keeper creatures gain +1 attack!`);
+  }
   checkWinner(state);
+  return amount;
 }
 
 function healHero(state, who, amount, effects) {
@@ -85,6 +99,24 @@ function healHero(state, who, amount, effects) {
   return healed;
 }
 
+// Lifesteal and Drain: damage dealt mends the owner's hero and feeds
+// the Drain Garden Quest when the Gardener is the one drinking.
+function applyLifesteal(state, who, amount, effects, sourceName) {
+  if (amount <= 0) return;
+  const healed = healHero(state, who, amount, effects);
+  if (who === 'player') state.stats.drained += amount;
+  if (healed > 0) logEvent(state, `${sourceName} drains ${amount} life.`);
+}
+
+// Thorns value of a defender: native Thorns 2, or Thorns 1 for every
+// Gardener creature while the Thorn Crown relic is held.
+function thornsOf(state, who, creature) {
+  if (!creature) return 0;
+  if (cardById(creature.cardId).ability === 'thorns') return 2;
+  if (who === 'player' && state.relic === 'thorn-crown') return 1;
+  return 0;
+}
+
 // Resonance: the second card of one suit in a turn lights a labelled bonus.
 function applyResonance(state, who, card, effects) {
   if (who !== 'player') return;
@@ -93,7 +125,8 @@ function applyResonance(state, who, card, effects) {
   if (sameSuit === 2 && !state.resonanceFired) {
     state.resonanceFired = true;
     state.stats.resonances += 1;
-    state.surge = Math.min(10, state.surge + 3);
+    // Ember Heart relic: resonance burns hotter, +2 extra surge.
+    state.surge = Math.min(10, state.surge + 3 + (state.relic === 'ember-heart' ? 2 : 0));
     state.score += 60;
     const bonus = {
       ember: 'Ember Resonance: +1 lantern and surge +3.',
@@ -118,7 +151,12 @@ function applyComboChain(state, who, effects) {
   state.combo += 1;
   state.stats.cardsPlayed += 1;
   state.stats.bestCombo = Math.max(state.stats.bestCombo, state.combo);
-  if (state.combo === 3) {
+  // Lantern of Echoes relic: the chain starts paying out one card early.
+  if (state.combo === 2 && state.relic === 'lantern-of-echoes') {
+    state.surge = Math.min(10, state.surge + 1);
+    effects.push({ kind: 'resonance', text: 'Lantern of Echoes: Combo ×2, surge +1.' });
+    logEvent(state, 'The Lantern of Echoes hums — Combo Chain ×2, surge +1.');
+  } else if (state.combo === 3) {
     state.surge = Math.min(10, state.surge + 2);
     state.score += 50;
     effects.push({ kind: 'resonance', text: 'Combo Chain ×3! Surge +2.' });
@@ -147,6 +185,7 @@ export function playCard(state, who, handIndex, laneIndex) {
   if (card.kind === 'creature') {
     const creature = makeCreature(card, who);
     if (lane.suit === 'tide') { creature.health += 2; creature.maxHealth += 2; }
+    if (who === 'keeper' && state.enraged) creature.attack += 1;
     if (who === 'player') lane.player = creature; else lane.keeper = creature;
     if (card.ability === 'bloom') healHero(state, who, card.id === 'petal-dancer' ? 3 : 2, effects);
     if (card.ability === 'draw') drawCards(state, who, 1);
@@ -209,6 +248,14 @@ export function playCard(state, who, handIndex, laneIndex) {
       hurtCreature(state, lane, foe, 1, effects, card.name);
       logEvent(state, `Roots snare ${cardById(target.cardId).name} fast.`);
     }
+    if (card.ability === 'drain') {
+      const target = who === 'player' ? lane.keeper : lane.player;
+      const dealt = target
+        ? hurtCreature(state, lane, foe, 3, effects, card.name)
+        : hurtHero(state, foe, 2, effects, laneIndex);
+      applyLifesteal(state, who, dealt, effects, card.name);
+      effects.push({ kind: 'buff', lane: laneIndex, side: who, text: 'DRAIN' });
+    }
     if (card.ability === 'constellation') {
       drawCards(state, who, 2);
       healHero(state, who, 2, effects);
@@ -239,22 +286,46 @@ export function resolveAttacks(state, who) {
     }
     const defender = who === 'player' ? lane.keeper : lane.player;
     const power = effectiveAttack(lane, attacker);
+    const attackerCard = cardById(attacker.cardId);
     effects.push({ kind: 'lunge', lane: lane.index, side: who, text: `${power}` });
     if (defender) {
       const before = defender.health;
-      const dealt = hurtCreature(state, lane, foe, power, effects, cardById(attacker.cardId).name);
-      logEvent(state, `${cardById(attacker.cardId).name} hits ${cardById(defender.cardId).name} for ${dealt}.`);
-      const card = cardById(attacker.cardId);
-      if (card.ability === 'pierce' && dealt >= before && before > 0) {
+      const defenderCard = cardById(defender.cardId);
+      const thorns = thornsOf(state, foe, defender);
+      const dealt = hurtCreature(state, lane, foe, power, effects, attackerCard.name);
+      logEvent(state, `${attackerCard.name} hits ${defenderCard.name} for ${dealt}.`);
+      if (attackerCard.ability === 'lifesteal') applyLifesteal(state, who, dealt, effects, attackerCard.name);
+      if (attackerCard.ability === 'pierce' && dealt >= before && before > 0) {
         const excess = power - before;
         if (excess > 0) { hurtHero(state, foe, excess, effects, lane.index); logEvent(state, `Pierce: ${excess} excess damage reaches the hero.`); }
       }
-      // The defender strikes back if it survived.
+      // Thorns: the defender bites back even as it falls.
+      if (thorns > 0 && dealt > 0) {
+        effects.push({ kind: 'buff', lane: lane.index, side: foe, text: `THORNS ${thorns}` });
+        logEvent(state, `${defenderCard.name}'s thorns deal ${thorns} back to ${attackerCard.name}.`);
+        hurtCreature(state, lane, who, thorns, effects, 'thorns');
+      }
+      // The defender strikes back if it survived and the attacker still stands.
       const stillThere = who === 'player' ? lane.keeper : lane.player;
-      if (stillThere) hurtCreature(state, lane, who, effectiveAttack(lane, stillThere), effects, 'the counterattack');
+      const attackerAlive = who === 'player' ? lane.player : lane.keeper;
+      if (stillThere && attackerAlive) {
+        const counter = hurtCreature(state, lane, who, effectiveAttack(lane, stillThere), effects, 'the counterattack');
+        if (defenderCard.ability === 'lifesteal') applyLifesteal(state, foe, counter, effects, defenderCard.name);
+      }
     } else {
-      hurtHero(state, foe, power, effects, lane.index);
-      logEvent(state, `${cardById(attacker.cardId).name} strikes ${foe === 'keeper' ? state.keeper.name : 'you'} for ${power}.`);
+      const dealt = hurtHero(state, foe, power, effects, lane.index);
+      logEvent(state, `${attackerCard.name} strikes ${foe === 'keeper' ? state.keeper.name : 'you'} for ${power}.`);
+      if (attackerCard.ability === 'lifesteal') applyLifesteal(state, who, dealt, effects, attackerCard.name);
+    }
+    // Echo: if the attacker survived the exchange, its attack rings
+    // once more for 1 against whatever now stands across the lane.
+    const echoAlive = who === 'player' ? lane.player : lane.keeper;
+    if (attackerCard.ability === 'echo' && echoAlive && !state.winner) {
+      const across = who === 'player' ? lane.keeper : lane.player;
+      effects.push({ kind: 'buff', lane: lane.index, side: who, text: 'ECHO +1' });
+      logEvent(state, `${attackerCard.name}'s echo rings across the lane for 1.`);
+      if (across) hurtCreature(state, lane, foe, 1, effects, 'the echo');
+      else hurtHero(state, foe, 1, effects, lane.index);
     }
   }
   checkWinner(state);
